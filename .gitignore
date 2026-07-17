@@ -1,0 +1,7 @@
+node_modules/
+client/dist/
+server/data/game.db*
+.DS_Store
+.env
+.claude/
+{server/
