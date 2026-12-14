@@ -1,0 +1,2 @@
+# SPA fallback — Vite copies this into dist, so drag&drop deploys get it too
+/* /index.html 200

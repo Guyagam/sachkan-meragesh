@@ -1,0 +1,16 @@
+{
+  "name": "@sm/engine",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Pure game engine for Sachkan Meragesh: seeded decks, clues, rounds, scoring. No network, no DB.",
+  "type": "module",
+  "main": "src/index.ts",
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "typescript": "^5.6.0",
+    "vitest": "^2.1.0"
+  }
+}

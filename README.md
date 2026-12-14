@@ -1,60 +1,77 @@
-# שחקן מרגש ⚽ — Full-Stack Edition
+# שחקן מרגש ⚽
 
-משחק ניחוש אגדות כדורגל (1990 → היום) — React + Node.js + SQLite.
-הלוגיקה רצה בשרת: הלקוח לעולם לא מקבל את התשובה לפני סוף הסיבוב, אז אי אפשר לרמות דרך DevTools.
+משחק ניחוש אגדות כדורגל (1990 → היום), באפליקציית אינטרנט שאפשר להתקין (PWA).
+הרשמה עם אימייל וסיסמה, טבלת אלופים, ואתגר יומי.
+חוקי המשחק, משפך הרמזים והניקוד: [GAME_DESIGN.md](GAME_DESIGN.md).
+האפיון המלא: [docs/PRODUCT_SPEC.md](docs/PRODUCT_SPEC.md).
 
-## מבנה
+## איך זה בנוי
 ```
-server/            Node.js + Express + better-sqlite3
-  data/players.json   מאגר 510 שחקנים (מקור האמת)
-  src/db.js           סכמה: players, player_leagues, player_clubs
-  src/seed.js         זריעת ה-DB מה-JSON
-  src/game.js         סיבובים, רמזים, ניקוד, תקופות
-  src/index.js        REST API + הגשת הקליינט הבנוי
-client/            React 18 + Vite
-  src/components/     StartScreen, GameScreen, Sticker, Board, GuessDock
-  src/hooks/useSound  אפקטים קוליים ב-WebAudio (בלי קבצי אודיו)
+דפדפן (React + Vite, אתר סטטי)
+   │  מבקש פעולות: start / hint / guess / giveup / next
+   ▼
+Supabase Edge Function "game"   ← כל הלוגיקה והתשובות כאן, לא בדפדפן
+   │  מנוע משותף (packages/engine): רמזים, חפיסה, ניקוד
+   ▼
+Postgres (פרופילים, שחקנים, משחקים, סיבובים, ניחושים) + Auth
+```
+הדפדפן לא מחזיק את המאגר ולא את התשובות. הניקוד, השעון והחפיסה מחושבים בשרת,
+כך שאי אפשר לזייף ניקוד מהקונסולה.
+
+```
+client/                 React 18 + Vite
+  public/                 manifest, service worker, אייקונים (התקנה כאפליקציה)
+  src/api.js              קריאות לפונקציית השרת
+  src/devMock.js          כלי פיתוח בלבד: ‏http://localhost:5173/?mock מריץ משחק בלי חשבון
+  src/data/players.json   מאגר השחקנים (מקור האמת; נטען למסד הנתונים, לא לדפדפן)
+  src/data/photos.json    כתובות תמונות מוויקיפדיה, נפתרות מראש
+packages/engine/        המנוע המשותף ב-TypeScript, עם בדיקות
+supabase/migrations/    סכמת מסד הנתונים ו-RLS
+supabase/functions/     פונקציית השרת (game) והעתק של המנוע (_shared)
+scripts/                כלי תחזוקה: תמונות, הזרעת מסד נתונים, סנכרון מנוע
+.github/workflows/      בנייה ופרסום אוטומטי ל-GitHub Pages
 ```
 
 ## הרצה מקומית
 ```bash
-# טרמינל 1 — שרת
-cd server
-npm install
-npm run seed        # יוצר server/data/game.db
-npm start           # http://localhost:3001
-
-# טרמינל 2 — קליינט (פיתוח עם hot reload)
 cd client
 npm install
-npm run dev         # http://localhost:5173 (פרוקסי אוטומטי ל-API)
+cp .env.example .env.local   # ממלאים את כתובת הפרויקט והמפתח הציבורי של Supabase
+npm run dev                  # http://localhost:5173
 ```
+בדיקות המנוע: `cd packages/engine && npm install && npm test`
 
-## פרודקשן
+## פרסום
+כל push ל-`master` בונה ומפרסם ל-GitHub Pages (`.github/workflows/pages.yml`).
+המשתנים `VITE_SUPABASE_URL` ו-`VITE_SUPABASE_KEY` מוגדרים כ-variables של הריפו.
+המפתח הוא ה-publishable key, שנועד להיות גלוי בדפדפן. אין להכניס לריפו את ה-secret key.
+
+אחרי שינוי במנוע או בשרת:
 ```bash
-cd client && npm run build     # יוצר client/dist
-cd ../server && npm start      # השרת מגיש גם את ה-API וגם את האתר
+node scripts/sync-engine.js   # מעתיק את המנוע לתיקיית הפונקציה
 ```
-דיפלוי מומלץ: Render / Railway / Fly.io — שירות web אחד שמריץ
-`npm install && npm run seed && npm start` בתיקיית server אחרי בניית client.
-(עדכנו את פקודת ה-build של הפלטפורמה ל: `cd client && npm i && npm run build && cd ../server && npm i && npm run seed`)
+ואז פורסים מחדש את הפונקציה `game` (לוח הבקרה של Supabase, או `supabase functions deploy game`).
 
-## API
-| Method | Path                    | תיאור |
-|--------|-------------------------|--------|
-| GET    | /api/eras               | תקופות + כמות שחקנים בכל אחת |
-| POST   | /api/round              | פתיחת סיבוב `{era, exclude[]}` → רמז ראשון חינם |
-| POST   | /api/round/:id/hint     | רמז נוסף (מוריד מהשווי, רצפה 10) |
-| POST   | /api/round/:id/guess    | ניחוש `{name}` (שגוי = ‎−10) |
-| POST   | /api/round/:id/reveal   | ויתור וחשיפת השחקן |
-| GET    | /api/suggest?q=&era=    | השלמה אוטומטית (שמות בלבד) |
-| GET    | /api/players/:id/photo  | תמונה מוויקיפדיה, נשמרת ב-cache ב-DB |
+## התקנה כאפליקציה
+בטלפון: פותחים את האתר בדפדפן ובוחרים "הוסף למסך הבית".
+במחשב (Chrome/Edge): אייקון ההתקנה בשורת הכתובת.
 
 ## תקופות
-שחקן משויך לפי חפיפת שנות הקריירה שלו עם החלון: `90s` (1990–2000), `00s` (2000–2010), `10s` (2010→), `all`.
-מסי, למשל, מופיע גם ב-00s וגם ב-10s — כי שיחק בשתיהן.
+שחקן משויך לתקופה אם לפחות 5 שנים מהקריירה שלו נופלות בה (או כל הקריירה, אם הייתה קצרה מכך).
+`90s` (1990–2000), `00s` (2000–2010), `10s` (2010→), `all`.
+כך שחקן שפרש ב-2011 לא מופיע בתקופה המודרנית.
 
 ## עריכת המאגר
-עורכים את `server/data/players.json` ומריצים `npm run seed` מחדש. שדות:
+עורכים את `client/src/data/players.json`. שדות:
 `e/h` שם אנגלית/עברית · `nat` לאום · `pos` תפקיד · `b` שנת לידה · `r` שנת פרישה (0=פעיל) ·
-`lg[]` ליגות · `cl[]` קבוצות · `num` מספר חולצה (0=אין רמז) · `f` עובדה · `w` כותרת ויקיפדיה (לשמות לא חד-משמעיים) · `y[start,end]` שנות קריירה.
+`lg[]` ליגות · `cl[]` קבוצות · `num` מספר חולצה (0=אין רמז) · `f` עובדה ·
+`w` כותרת ויקיפדיה (לשמות לא חד-משמעיים) · `y[start,end]` שנות קריירה ·
+`t` דרגת קושי: 1 מוכר לכולם, 2 בינוני, 3 למביני עניין (קובע את המכפיל ואת הרכב החפיסה).
+
+אחרי הוספת שחקנים:
+```bash
+node scripts/fetch-photos.js   # משלים תמונות
+node scripts/seed-players.js   # מייצר supabase/seed.sql, ומריצים אותו במסד הנתונים
+```
+מי שלא נפתר צריך `w` מפורש: חיפוש חופשי בוויקיפדיה מחזיר לפעמים שחקן אחר,
+ותמונה שגויה גרועה מאין תמונה. כרגע ל-701 מתוך 707 שחקנים יש תמונה.

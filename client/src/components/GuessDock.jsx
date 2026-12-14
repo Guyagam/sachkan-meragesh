@@ -1,24 +1,29 @@
 import React, { useEffect, useRef, useState } from "react";
 import { api } from "../api.js";
+import Icon from "./Icon.jsx";
 
-export default function GuessDock({ era, disabled, onGuess, onNext, showNext, shakeKey }) {
+export default function GuessDock({ era, disabled, onGuess, onNext, nextLabel, showNext, shakeKey }) {
   const [text, setText] = useState("");
   const [sugs, setSugs] = useState([]);
   const [active, setActive] = useState(-1);
+  const [picked, setPicked] = useState(null); // the suggestion the player chose
   const boxRef = useRef(null);
   const timer = useRef(null);
 
-  const exact = sugs.find((s) => s.h === text.trim() || s.e.toLowerCase() === text.trim().toLowerCase());
+  const t = text.trim();
+  const isPicked = (q) => !!picked && picked.h.trim() === q;
+  const exact = (isPicked(t) ? picked : null)
+    || sugs.find((s) => s.h === t || s.e.toLowerCase() === t.toLowerCase());
 
   useEffect(() => {
     clearTimeout(timer.current);
     const q = text.trim();
-    if (disabled || q.length < 2) { setSugs([]); return; }
+    if (disabled || q.length < 2 || isPicked(q)) { setSugs([]); return; }
     timer.current = setTimeout(() => {
       api.suggest(q, era).then(setSugs).catch(() => {});
     }, 140);
     return () => clearTimeout(timer.current);
-  }, [text, era, disabled]);
+  }, [text, era, disabled]); // eslint-disable-line
 
   useEffect(() => { if (disabled) { setText(""); setSugs([]); } }, [disabled]);
 
@@ -28,11 +33,11 @@ export default function GuessDock({ era, disabled, onGuess, onNext, showNext, sh
     return () => document.removeEventListener("click", close);
   }, []);
 
-  const pick = (s) => { setText(s.h); setSugs([]); setActive(-1); };
+  const pick = (s) => { setPicked(s); setText(s.h); setSugs([]); setActive(-1); };
   const submit = () => {
     const name = exact ? exact.h : null;
     if (!name) return;
-    onGuess(name); setText(""); setSugs([]);
+    onGuess(name); setText(""); setSugs([]); setPicked(null);
   };
   const onKey = (e) => {
     if (e.key === "ArrowDown") { setActive((a) => Math.min(a + 1, sugs.length - 1)); e.preventDefault(); }
@@ -64,7 +69,7 @@ export default function GuessDock({ era, disabled, onGuess, onNext, showNext, sh
           )}
         </div>
       )}
-      {showNext && <button className="btn-next" onClick={onNext}>🎴 קלף הבא</button>}
+      {showNext && <button className="btn-next" onClick={onNext} autoFocus><Icon name="cards" size={22} />{nextLabel}</button>}
     </div>
   );
 }

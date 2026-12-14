@@ -1,0 +1,6 @@
+project_id = "jkfhddzeffherxizdoev"
+
+# The publishable API key is not a JWT, so the gateway check is off
+# and the function verifies the user itself (authUser in game/index.ts).
+[functions.game]
+verify_jwt = false

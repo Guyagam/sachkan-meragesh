@@ -1,7 +1,11 @@
 node_modules/
 client/dist/
-server/data/game.db*
+.netlify/
 .DS_Store
 .env
 .claude/
-{server/
+.env.local
+supabase/setup.sql
+supabase/seed.sql
+supabase/step2.sql
+supabase/step3.sql

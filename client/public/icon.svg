@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<defs>
+ <radialGradient id="bg" cx="50%" cy="38%" r="75%"><stop offset="0" stop-color="#14306a"/><stop offset="1" stop-color="#060b22"/></radialGradient>
+ <linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe27a"/><stop offset=".55" stop-color="#e8b230"/><stop offset="1" stop-color="#a8741a"/></linearGradient>
+</defs>
+<rect width="512" height="512" fill="url(#bg)"/>
+<g transform="translate(256 262) scale(1)">
+ <g transform="rotate(-16) translate(-8 6)"><rect x="-96" y="-132" width="192" height="264" rx="22" fill="#8a5d12"/></g>
+ <g transform="rotate(14) translate(8 6)"><rect x="-96" y="-132" width="192" height="264" rx="22" fill="#b98a2f"/></g>
+ <rect x="-100" y="-138" width="200" height="276" rx="24" fill="url(#g)" stroke="#fff3c4" stroke-width="5"/>
+ <rect x="-82" y="-120" width="164" height="240" rx="14" fill="none" stroke="#7a4f0c" stroke-opacity=".45" stroke-width="3"/>
+ <text x="0" y="62" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-weight="900" font-size="230" fill="#5b3a06">?</text>
+</g></svg>
