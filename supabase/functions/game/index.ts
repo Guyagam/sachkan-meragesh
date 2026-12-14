@@ -140,7 +140,7 @@ async function advance(match: any, all: Player[], requireClosed = false) {
     status: "finished", score: total, cards_won: cards.filter((c) => c.won).length, finished_at: new Date().toISOString(),
   }).eq("id", match.id).eq("status", "active").select("id");
   if (closed?.length) { // count season points once, even if "next" is called twice
-    const season = new Date().toISOString().slice(0, 7) + "-01";
+    const season = israelDate().slice(0, 7) + "-01";
     const { data: sp } = await admin.from("season_points").select("points").eq("season", season).eq("user_id", userId).maybeSingle();
     await admin.from("season_points").upsert({ season, user_id: userId, points: (sp?.points ?? 0) + total });
   }
@@ -149,6 +149,9 @@ async function advance(match: any, all: Player[], requireClosed = false) {
 
 // ── actions ─────────────────────────────────────────────────────────────
 // deno-lint-ignore no-explicit-any
+// Daily challenge rolls over at midnight Israel time (handles DST).
+const israelDate = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jerusalem" }).format(new Date());
+
 async function handle(action: string, body: any, userId: string | null) {
   const all = await loadRoster();
 
@@ -160,7 +163,7 @@ async function handle(action: string, body: any, userId: string | null) {
   if (action === "start") {
     const mode: Mode = body.mode === "daily" ? "daily" : "classic";
     const era = mode === "daily" ? "all" : isEra(body.era) ? body.era : "all";
-    const date = new Date().toISOString().slice(0, 10);
+    const date = israelDate();
     if (mode === "daily") { // one daily per day: resume an unfinished one, refuse a finished one
       const { data: ex } = await admin.from("matches").select("*").eq("user_id", userId).eq("mode", "daily").eq("daily_date", date).maybeSingle();
       if (ex) {

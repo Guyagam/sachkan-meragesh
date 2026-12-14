@@ -16,7 +16,7 @@ const MOCK_ROWS = [
 
 async function load(tab) {
   if (MOCK) return MOCK_ROWS;
-  const now = new Date().toISOString();
+  const now = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jerusalem" }).format(new Date());
   const q = tab === "daily"
     ? supabase.from("leaderboard_daily").select("rank,username,score").eq("daily_date", now.slice(0, 10)).order("rank").limit(50)
     : supabase.from("leaderboard_season").select("rank,username,points").eq("season", now.slice(0, 7) + "-01").order("rank").limit(50);
