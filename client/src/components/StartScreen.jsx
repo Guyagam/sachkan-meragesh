@@ -26,7 +26,7 @@ const untilt = (e) => {
   s.removeProperty("--rx"); s.removeProperty("--ry");
 };
 
-export default function StartScreen({ eras, onPick, sound }) {
+export default function StartScreen({ eras, onPick, onBoard, sound }) {
   const best = Number(localStorage.getItem("sm_best_total")) || 0;
   const bestStreak = Number(localStorage.getItem("sm_best_streak")) || 0;
   return (
@@ -65,6 +65,7 @@ export default function StartScreen({ eras, onPick, sound }) {
           );
         })}
       </div>
+      <button className="lb-btn" onClick={onBoard}><Icon name="trophy" size={18} />טבלת האלופים</button>
       {best > 0 && (
         <p className="best-line">
           <Icon name="trophy" size={16} />

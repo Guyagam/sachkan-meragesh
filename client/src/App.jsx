@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import StartScreen from "./components/StartScreen.jsx";
 import GameScreen from "./components/GameScreen.jsx";
 import Intro from "./components/Intro.jsx";
+import Leaderboard from "./components/Leaderboard.jsx";
 import AuthScreen from "./components/AuthScreen.jsx";
 import { supabase } from "./supabase.js";
 import { useSound } from "./hooks/useSound.js";
@@ -42,13 +43,15 @@ export default function App() {
           )}
           {screen === "start" && (
             <StartScreen eras={eras} sound={sound}
-              onPick={(k, m = "classic") => { sound.play("click"); setEra(k); setMode(m); setScreen("game"); }} />
+              onPick={(k, m = "classic") => { sound.play("click"); setEra(k); setMode(m); setScreen("game"); }}
+              onBoard={() => { sound.play("click"); setScreen("board"); }} />
           )}
           {screen === "game" && (
             <GameScreen key={gameKey} era={era} mode={mode} eras={eras} sound={sound}
               onRestart={() => { sound.play("click"); setGameKey((k) => k + 1); }}
               onExit={() => { sound.play("click"); setScreen("start"); }} />
           )}
+          {screen === "board" && <Leaderboard onExit={() => { sound.play("click"); setScreen("start"); }} />}
         </div>
       )}
     </div>
